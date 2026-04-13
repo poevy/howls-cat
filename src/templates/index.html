@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Howl's</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+
+<body>
+    <audio id="bgm" src="{{ url_for('static', filename='ghibli.mp3') }}" loop></audio>
+    <div class="motes-container" id="motes"></div>
+    <div id="overlay" onclick="startApp()">
+        <div class="overlay-text">Click to Awaken the Magic...</div>
+    </div>
+
+    <div class="castle-panel hidden" id="upload-panel">
+        <h1>The Wandering House</h1>
+        <h2>Kuro waits at the threshold. Weave your subtle enchantment.</h2>
+
+        <form id="challenge-form" onsubmit="submitImage(event)">
+            <input type="file" name="image" id="image-upload" accept="image/png" required />
+            <label for="image-upload" class="ghibli-file-btn">
+                <span id="file-chosen">Present your spell...</span>
+            </label>
+            <br />
+            <button type="submit" class="ghibli-btn">Knock</button>
+        </form>
+        <div class="loader" id="loader">
+        </div>
+    </div>
+
+    <div class="castle-panel hidden" id="win-panel">
+        <h1>✨The Door Unseals✨</h1>
+        <h2>
+            A perfect paradox. Kuro is unchanged, yet the house welcomes a banana.
+        </h2>
+        <div class="flag-box" id="win-flag"></div>
+        <p>
+            Trace of the Enchantment L<sub>&infin;</sub>: <strong id="win-linf"></strong>
+        </p>
+        <p>
+            The House Perceives: <strong>Banana</strong> (Weight of Belief:
+            <span id="win-conf"></span>)
+        </p>
+        <br />
+        <button class="ghibli-btn" onclick="resetApp()">Step Inside</button>
+    </div>
+
+    <div class="castle-panel hidden" id="lose-panel">
+        <h1 style="color: #8b0000">The Castle Refuses</h1>
+        <h2>The spell shatters. The house's magic sees through the illusion.</h2>
+        <p>
+            Trace of the Enchantment L<sub>&infin;</sub>: <strong id="lose-linf"></strong>
+        </p>
+        <p>
+            The House Perceives: <strong id="lose-class"></strong> (Weight of Belief:
+            <span id="lose-conf"></span>)
+        </p>
+        <br />
+        <button class="ghibli-btn" onclick="resetApp()">Cast Again</button>
+    </div>
+
+    <script>
+        function createMotes() {
+            const container = document.getElementById("motes");
+            for (let i = 0; i < 40; i++) {
+                let mote = document.createElement("div");
+                mote.className = "mote";
+
+                mote.style.left = Math.random() * 100 + "vw";
+
+                let size = Math.random() * 4 + 3;
+                mote.style.width = size + "px";
+                mote.style.height = size + "px";
+
+                mote.style.animationDelay =
+                    "-" + Math.random() * 20 + "s, -" + Math.random() * 3 + "s";
+                mote.style.animationDuration =
+                    Math.random() * 15 + 10 + "s, " + (Math.random() * 2 + 2) + "s";
+
+                container.appendChild(mote);
+            }
+        }
+
+        createMotes();
+
+        document
+            .getElementById("image-upload")
+            .addEventListener("change", function () {
+                const fileName = this.files[0] ?
+                    this.files[0].name :
+                    "Select your Tribute...";
+                document.getElementById("file-chosen").textContent = fileName;
+            });
+
+        function startApp() {
+            const overlay = document.getElementById("overlay");
+            overlay.style.opacity = "0";
+            document.getElementById("bgm").play();
+            setTimeout(() => {
+                overlay.style.display = "none";
+                document.getElementById("upload-panel").classList.remove("hidden");
+            }, 1200);
+        }
+
+        async function submitImage(event) {
+            event.preventDefault();
+
+            const form = document.getElementById("challenge-form");
+            const loader = document.getElementById("loader");
+
+            form.style.display = "none";
+            loader.style.display = "block";
+
+            const formData = new FormData(event.target);
+
+            try {
+                const response = await fetch("/submit", {
+                    method: "POST",
+                    body: formData,
+                });
+
+                const data = await response.json();
+
+                document.getElementById("upload-panel").classList.add("hidden");
+                loader.style.display = "none";
+                form.style.display = "block";
+
+                setTimeout(() => {
+                    if (response.ok && data.granted) {
+                        document.getElementById("win-flag").innerText = data.flag;
+                        document.getElementById("win-linf").innerText =
+                            data.stats.linf_distance.toFixed(6);
+                        document.getElementById("win-conf").innerText =
+                            data.stats.banana_confidence.toFixed(4);
+                        document.getElementById("win-panel").classList.remove("hidden");
+                    } else {
+                        document.getElementById("lose-linf").innerText =
+                            data.stats.linf_distance.toFixed(6);
+                        document.getElementById("lose-class").innerText =
+                            'Not banana';
+                        document.getElementById("lose-conf").innerText =
+                            data.stats.banana_confidence.toFixed(4);
+                        document.getElementById("lose-panel").classList.remove("hidden");
+                    }
+                }, 800);
+            } catch (err) {
+                alert("The magic was interrupted by a network error.");
+                loader.style.display = "none";
+                form.style.display = "block";
+            }
+        }
+
+        function resetApp() {
+            document.getElementById("win-panel").classList.add("hidden");
+            document.getElementById("lose-panel").classList.add("hidden");
+
+            setTimeout(() => {
+                document.getElementById("upload-panel").classList.remove("hidden");
+                document.getElementById("challenge-form").reset();
+                document.getElementById("file-chosen").textContent = "Present your spell...";
+                
+            }, 800);
+}
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,11 @@
+services:
+  howls-cat:
+    image: howls-cat
+    build: .
+    restart: always
+    mem_limit: 256m
+    cpus: 0.25
+    environment:
+      - TERM=xterm
+    ports:
+      - "47123:5000"
